@@ -1,5 +1,7 @@
 # Math Rats 🐀🐀 — Velma & Louise: House of X
 
+**▶ Play online: https://stuart-gray.github.io/Math-Rats/**
+
 A cozy 3D browser game that helps a grade 7 student practise solving algebra equations and build mental math. The stars are two real pet rats, **Velma** and **Louise**, who sneak through a house solving equations on their way to the Legendary Snack Stash.
 
 Built by Stuart (a dad who works in education and edtech) with Claude.
