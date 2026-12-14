@@ -14,8 +14,10 @@ A 3D browser algebra game for Stuart's daughter (grade 7). Her pet rats Velma an
 - Automated playtests can open the built file with `#debug` to get `window.__mr` (current puzzle, game, world, velma, louise).
 
 ## Module map
-- `src/maths/` generator, hints, formatting. Pure, no DOM. `npm test` imports it.
-- `src/rooms/data.js` story text, puzzle spots, crumbs, jokes per room. `furnish.js` builds each room's 3D props; `decor.js` adds wall art (canvas-drawn pictures), the maths clock and small animated props per room (walls only, never in walking paths). `world.js` renderer, camera, building blocks, ramps (raised floor), collision boxes.
+- `src/maths/` generator, hints, formatting, `chain.js` (the operations done to x in order, and the undo chain; drives the Rat-o-matic). Pure, no DOM. `npm test` imports it.
+- `src/rooms/data.js` story text, puzzle spots, crumbs, jokes per room. `furnish.js` builds each room's 3D props; `decor.js` adds wall art (canvas-drawn pictures), the maths clock and small animated props per room (walls only, never in walking paths). `world.js` renderer, camera, building blocks, ramps (raised floor), collision boxes. `basement.js` and `garden.js` build those two rooms (furnish.js calls them).
+- Room order: Kitchen, Living Room, Bathroom, Basement, Garden, Attic (index 5), then the Snack Stash ending.
+- Puzzle props that show the current puzzle register `world.props[puzzleId] = { show(p), solve(p) }`; puzzle.js calls `show` when the puzzle opens and `solve` when it is solved (the Rat-o-matic sign and the garden seesaw).
 - `src/rats/` Velma, Louise, Sir Whiskerton. `src/audio/` music and SFX.
 - `src/ui/` puzzle sheet, working layout, calculator, speech bubble queue, menus/report.
 - `src/game/cutscene.js` the intro (cage escape, `src/rooms/cage.js`) and ending (`src/rooms/stash.js`) cutscenes: keyframed rat tracks, camera shots, captions and sound cues, all derived from time t so skipping jumps to the end. Intro plays on every new run (not on Continue). `#debug` adds `__mr.seekCutscene(t)`.
@@ -25,8 +27,8 @@ A 3D browser algebra game for Stuart's daughter (grade 7). Her pet rats Velma an
 ## Technical constraints
 - The build must stay one self-contained HTML file. Three.js r128 from cdnjs only (global `THREE`, via `src/lib/three.js`). Web Audio synthesized sound, no audio files.
 - Must work on phone (tap floor or a puzzle ring to walk) and laptop (arrows/WASD, E to investigate, G for "show me the way").
-- Don't rename localStorage keys (`vl-house-of-x-v1`, `vl-house-of-x-settings`, `vl-house-of-x-stats`) or saved progress is lost. Saves without `rooms` are from the 3-room version; `loadRun` maps their attic (index 2) to index 3.
-- Adding a room: add it to `ROOMS` in `data.js`, a builder in `furnish.js` (same index), and update `ROOM_COUNT` in `storage.js`.
+- Don't rename localStorage keys (`vl-house-of-x-v1`, `vl-house-of-x-settings`, `vl-house-of-x-stats`) or saved progress is lost. Saves without `rooms` are from the 3-room version (attic index 2) and `rooms: 4` saves have the attic at index 3; `loadRun` maps both to the attic's current index 5.
+- Adding a room: add it to `ROOMS` in `data.js`, a builder and decor in `furnish.js` (same index), update `ROOM_COUNT` in `storage.js`, and if indices shift, map old saves in `loadRun`.
 
 ## Math rules (don't break these)
 - Every step: "undo with the opposite operation, on both sides", reverse order (shoes before socks).

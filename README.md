@@ -28,7 +28,9 @@ One room per level:
 1. **Kitchen** (their cage is here): cookie jar on a scale, fridge magnets, toaster
 2. **Living Room**: Sir Whiskerton the sleeping cat (and his collar tag), the sock basket, the piano
 3. **Bathroom**: the drippy pipe under the vanity, the rubber duck fleet in the tub (climb in and out up the towel), and the toilet paper tower. Run a full lap around the toilet for a zoomies bonus.
-4. **Attic**: Grandma's trunk, the music box and the thermometer, which always goes below zero
+4. **Basement**: down the laundry chute. The Rat-o-matic machine (x goes in, each box does one operation, the answer comes out; its sign shows the chain forwards, and once solved it runs backwards to show the undo steps), the sock-eating washing machine, and the peanut butter shelves
+5. **Garden**: out through the cat flap. The balance seesaw (it loads up with the puzzle: x's are seed sacks, added numbers are weights, taken-away numbers are balloons lifting their side, so "do the same to both sides" is visible), the carrot patch, and a fallen sunflower full of seeds
+6. **Attic**: up the ivy. Grandma's trunk, the music box and the thermometer, which always goes below zero
 5. **The Legendary Snack Stash**: a mountain of sunflower seeds, three whole crackers and one perfect blueberry
 
 Equations are woven into objects in each room. Cheese crumbs reveal rat jokes and puns, without repeats in a run.
@@ -111,7 +113,6 @@ Alternatives if the repo should stay private: Netlify or Cloudflare Pages (both 
 ## Roadmap
 
 - Playtest with our player and let her results guide changes.
-- New rooms: basement, garden.
 - Timed mental-math mini-game.
 - More jokes and story moments.
 - Real 3D rat models.

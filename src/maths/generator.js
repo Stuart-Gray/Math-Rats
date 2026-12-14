@@ -96,7 +96,7 @@ export function genProblem(type,lvl,force){
     check=`left: ${a} × ${P(x)} + ${b} = ${F(val)} · right: ${e} × ${P(x)} + ${d} = ${F(val)}`;
     c=d; break; }
   }
-  return {type,cat:CAT_OF[type],lvl,a,b,c,x,eq,steps,L,check};
+  return {type,cat:CAT_OF[type],lvl,a,b,c,d,e,x,eq,steps,L,check};
 }
 export function makeProblem(type,lvl,force,allowNeg=true){
   // Easy and Medium never use negatives (unless the room forces it, like the attic thermometer).

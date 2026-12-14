@@ -35,6 +35,7 @@ export function openPuzzle(pz) {
   if (pz.solved || cur) return;
   if (!pz.data) pz.data = chooseProblem(pz);
   const d = pz.data;
+  world.props[pz.def.id]?.show?.(d); // e.g. the garden seesaw loads up with this puzzle's sacks and weights
   cur = { pz, d, stage: 'intro', step: 0, hint: 0, wrong: 0, tileStage: 0, t0: performance.now(), opErr: 0, numErr: 0, hints: 0, headMiss: false, calc: 0 };
   $('pKicker').textContent = `${ROOMS[game.level].name} · Puzzle ${world.puzzles.indexOf(pz) + 1} of 3 · ${CAT_NAMES[d.cat]} · ${LEVEL_NAMES[d.lvl]}`;
   $('pTitle').textContent = pz.def.name;
@@ -194,6 +195,7 @@ function solved(head) {
   game.lastLv = { dir: recordResult({ d, sec: (performance.now() - cur.t0) / 1000, opErr: cur.opErr, numErr: cur.numErr, hints: cur.hints, headMiss: cur.headMiss, head, calc: cur.calc }), cat: d.cat };
   cur.pz.ring.material.color.set(0x7fc79a); cur.pz.gem.visible = false;
   cur.pz.lastSolved = performance.now();
+  world.props[cur.pz.def.id]?.solve?.(d);
   $('hintBtn').hidden = true; toggleCalculator(false); sfx('good');
   updateHud(); saveRun(); renderControls();
 }
