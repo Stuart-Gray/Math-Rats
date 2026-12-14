@@ -40,9 +40,14 @@
 
 <!-- Title -->
 <div class="overlay" id="titleScreen">
-  <div class="card">
+  <div class="card title-card">
+    <figure class="portrait" aria-label="A painting of Velma and Louise peeking out of their woven grass hideout">
+      <img id="titleArt" alt="" width="600" height="432">
+      <figcaption>Velma &amp; Louise, at home</figcaption>
+    </figure>
     <div class="k">A two-rat algebra adventure</div>
     <h1 class="title">Velma &amp; Louise:<br>House of <em>X</em></h1>
+    <div class="streak" id="streak" aria-live="polite"></div>
     <p class="lede">Two sister rats. One very cozy house: kitchen, living room, bathroom, basement, garden and attic. A whole lot of hidden <b>x</b>'s, and a legendary snack stash at the very top.</p>
     <ul class="howto">
       <li><b>1</b><span>Tap a glowing ring and Velma scurries straight to it. You can also tap the floor, use the arrow keys or WASD, or press <b style="display:inline;background:none;width:auto;height:auto;font-size:inherit">🐾 Show me the way</b>. Louise always sticks by Velma's side.</span></li>
@@ -55,6 +60,8 @@
       <button class="btn-ghost" id="contBtn" hidden></button>
     </div>
     <div class="title-links">
+      <button class="btn-ghost" id="titleDash">🧀 Cheese Dash practice</button>
+      <button class="btn-ghost" id="titleStickers">Sticker book</button>
       <button class="btn-ghost" id="titleSettings">Settings: sound and puzzle types</button>
       <button class="btn-ghost" id="titleParent">For grown-ups</button>
     </div>
@@ -99,6 +106,7 @@
       <div class="seg" id="talkSeg" role="radiogroup" aria-label="How long speech bubbles stay" style="padding-left:0">
         <button role="radio" data-t="1">Long enough to read</button><button role="radio" data-t="1.7">Extra long</button><button role="radio" data-t="0">Until I close them</button>
       </div>
+      <label class="switch"><input type="checkbox" id="setDash"><span>Cheese Dash between rooms <small>A 45-second mental math speed round each time the rats go through a mouse hole. Always skippable.</small></span></label>
       <label class="switch"><input type="checkbox" id="setCalc"><span>On-screen calculator <small>A Calculator button in step-by-step mode, to check mental math before pressing Check</small></span></label>
     </section>
     <section class="set-group"><h3>Puzzle types for this run</h3>
@@ -182,10 +190,11 @@
 <div class="overlay" id="jokebook" hidden>
   <div class="card">
     <div class="sheet-head">
-      <div><div class="k" id="jokeCount">0 found this run</div><h2 class="title" style="font-size:32px">The joke book</h2></div>
-      <button class="x-close" id="jokeClose" aria-label="Close joke book">×</button>
+      <div class="tabs" role="tablist" aria-label="Books"><button role="tab" id="tab-jokes" aria-selected="true">Joke book</button><button role="tab" id="tab-stickers" aria-selected="false">Sticker book</button></div>
+      <button class="x-close" id="jokeClose" aria-label="Close">×</button>
     </div>
-    <ol class="jokes" id="jokeList"></ol>
+    <div id="pane-jokes"><div class="k" id="jokeCount">0 found this run</div><ol class="jokes" id="jokeList"></ol></div>
+    <div id="pane-stickers" hidden><div class="k" id="stickerCount"></div><div id="stickerGrid" class="stk-book"></div></div>
   </div>
 </div>
 <!-- Cutscenes: letterbox bars, captions and a skip button. Tap, click or press any key to skip. -->
@@ -194,6 +203,9 @@
   <div class="cine-title" id="cineTitle"></div>
   <div class="cine-bar bot"><div class="cine-cap" id="cineCap"></div></div>
 </div>
+<!-- Cheese Dash: the mental math speed round between rooms -->
+<div class="overlay dash" id="dash" hidden><div class="card" id="dashBody" role="dialog" aria-modal="true" aria-label="Cheese Dash"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
 <div class="fade" id="fade"><div id="fadeText"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

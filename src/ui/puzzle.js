@@ -3,7 +3,7 @@
 import { $, pick, shuffle } from '../lib/util.js';
 import { X, F, plainEq } from '../maths/format.js';
 import { CATS, CAT_NAMES, LEVEL_NAMES, makeProblem } from '../maths/generator.js';
-import { settings, saveRun as _saveRun, CAT_KEYS } from '../progress/storage.js';
+import { settings, saveRun as _saveRun, CAT_KEYS, stats } from '../progress/storage.js';
 import { levelFor, recordResult } from '../progress/adaptive.js';
 import { game, world } from '../game/state.js';
 import { ROOMS, PRAISE, SOLVE_LINES } from '../rooms/data.js';
@@ -13,6 +13,7 @@ import { workStart, workOp, workFill, resEq } from './working.js';
 import { toggleCalculator, resetCalculator } from './calculator.js';
 import { syncPause, updateHud, showRecipe } from './screens.js';
 import { canvas } from '../rooms/world.js';
+import { award, playedToday } from './stickers.js';
 
 let cur = null;
 export const puzzleOpen = () => !!cur;
@@ -196,6 +197,13 @@ function solved(head) {
   cur.pz.ring.material.color.set(0x7fc79a); cur.pz.gem.visible = false;
   cur.pz.lastSolved = performance.now();
   world.props[cur.pz.def.id]?.solve?.(d);
+  // stickers and the daily streak
+  cur.pz.clean = !cur.opErr && !cur.numErr && !cur.hints && !cur.headMiss;
+  playedToday(); award('spot:' + cur.pz.def.id);
+  if (head) award('head'); if (CAT_KEYS.reduce((t, k) => t + stats.cats[k].head, 0) >= 5) award('head5');
+  if (d.x < 0) award('negative');
+  if (game.lastLv.dir === 'up') award('levelup'); if (stats.skill[d.cat] === 4 && settings.adaptive) award('expert');
+  if (game.solved >= 3 && world.puzzles.every(p => p.solved && p.clean)) award('cleanroom');
   $('hintBtn').hidden = true; toggleCalculator(false); sfx('good');
   updateHud(); saveRun(); renderControls();
 }

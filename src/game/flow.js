@@ -14,6 +14,9 @@ import { syncPause, updateHud } from '../ui/screens.js';
 import { stopWalking } from './loop.js';
 import { play, introScript, endingScript } from './cutscene.js';
 import { buildStash, STASH_THEME } from '../rooms/stash.js';
+import { settings } from '../progress/storage.js';
+import { openDash } from '../ui/dash.js';
+import { award } from '../ui/stickers.js';
 
 let deck = [];
 function buildDeck(R) {
@@ -67,7 +70,7 @@ function loadStash() {
 }
 function showVictory() {
   $('vCheese').textContent = game.cheese; $('vHead').textContent = game.head; $('vJokes').textContent = game.jokesFound.length;
-  $('vPuzzles').textContent = ROOMS.length * 3; game.ended = true; $('victory').hidden = false; syncPause(); $('againBtn').focus();
+  $('vPuzzles').textContent = ROOMS.length * 3; award('stash'); game.ended = true; $('victory').hidden = false; syncPause(); $('againBtn').focus();
 }
 
 export function nextRoom() {
@@ -82,6 +85,8 @@ export function nextRoom() {
       setTimeout(() => f.classList.remove('on'), 150); return;
     }
     loadLevel(game.level + 1); audio.newSong();
-    setTimeout(() => { f.classList.remove('on'); game.transition = false; syncPause(); }, 900);
+    const reveal = () => setTimeout(() => { f.classList.remove('on'); game.transition = false; syncPause(); }, 400);
+    // Cheese Dash runs on top of the fade, after the new room is built and saved
+    if (settings.dash !== false) setTimeout(() => openDash({ onDone: reveal }), 500); else setTimeout(reveal, 500);
   }, 500);
 }

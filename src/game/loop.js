@@ -12,6 +12,7 @@ import { say, updateSpeech, placeSpeech } from '../ui/speech.js';
 import { updateHud, anyOverlay, topOverlay, hideRecipe, closeSettings, closeParent, closeJokes } from '../ui/screens.js';
 import { openPuzzle, closePuzzle, puzzleOpen } from '../ui/puzzle.js';
 import { drawJoke, nextRoom } from './flow.js';
+import { award } from '../ui/stickers.js';
 import { gameCam } from './camera.js';
 import { cutsceneOn, cutTick } from './cutscene.js';
 
@@ -206,7 +207,7 @@ function tick() {
   for (const c of world.crumbs) {
     if (c.taken) continue;
     c.m.rotation.y += dt * 2; c.m.position.y = c.y + Math.sin(t * 3 + c.x) * 0.08;
-    if (!game.paused && Math.hypot(vp.x - c.x, vp.z - c.z) < 1.1) { c.taken = true; c.m.visible = false; game.cheese++; sfx('crumb'); updateHud(); const j = drawJoke(); say(j[0], j[1]); saveRun(game); }
+    if (!game.paused && Math.hypot(vp.x - c.x, vp.z - c.z) < 1.1) { c.taken = true; c.m.visible = false; game.cheese++; sfx('crumb'); updateHud(); const j = drawJoke(); say(j[0], j[1]); saveRun(game); award('crumb'); if (game.jokesFound.length >= 10) award('jokes10'); }
   }
   // puzzle rings
   nearPuzzle = null; let best = 2.7;
@@ -238,7 +239,7 @@ function tick() {
       const a = Math.atan2(vp.z - lap.z, vp.x - lap.x);
       if (lap.last != null) { let d = a - lap.last; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; lap.sum += d; }
       lap.last = a;
-      if (Math.abs(lap.sum) >= Math.PI * 2) { lap.done = true; game.cheese += 3; updateHud(); saveRun(game); sfx('zoom'); say('v', 'ZOOMIES! A whole lap around the toilet! That is worth 3 bonus cheese.'); say('l', 'Rats do zoomies when we are extra happy. It is science.'); }
+      if (Math.abs(lap.sum) >= Math.PI * 2) { lap.done = true; game.cheese += 3; updateHud(); saveRun(game); sfx('zoom'); award('zoomies'); say('v', 'ZOOMIES! A whole lap around the toilet! That is worth 3 bonus cheese.'); say('l', 'Rats do zoomies when we are extra happy. It is science.'); }
     } else { lap.sum = 0; lap.last = null; }
   }
   mark.material.opacity = 0.55 + Math.sin(t * 6) * 0.25;
