@@ -1,21 +1,40 @@
-/* Velma and Louise, sculpted from their photos: chocolate brown, big cupped pink ears,
+/* Velma and Louise, sculpted from their photos: chocolate brown with shell fur, rosy cupped ears,
    fawn muzzle, pink nose, glossy black eyes, long whiskers and thick scaly tails.
    Louise is lighter with a broad white belly; Velma has a thin white chest stripe. */
 import { THREE } from '../lib/three.js';
 import { scene, mesh, W, D } from '../rooms/world.js';
 
-/* rats — sculpted from Velma & Louise's photos */
-function furTextures(){
-  const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d');
-  g.fillStyle='#e4e0dc'; g.fillRect(0,0,512,512);
-  for(let i=0;i<9000;i++){
-    const x=Math.random()*512, y=Math.random()*512, len=6+Math.random()*14, lean=(Math.random()-0.5)*3;
-    const light=Math.random()<0.45;
-    g.strokeStyle= light?`rgba(255,248,240,${0.18+Math.random()*0.3})`:`rgba(20,10,5,${0.12+Math.random()*0.22})`;
-    g.lineWidth=0.8+Math.random()*1.4; g.beginPath(); g.moveTo(x,y); g.lineTo(x+lean,y+len); g.stroke();
+/* Rats, take two: a sculpted body and a separate head (so she can look around and sniff),
+   both covered in shell fur: a stack of see-through layers, each a little further out, that
+   draws soft, combed-back hair. Phones get fewer layers. */
+const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const SHELLS = PHONE ? 6 : 10;
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+// under-fur: fine streaks running along the body (texture x = along the rat)
+const UNDER = canvasTex(256, 256, (g) => {
+  g.fillStyle = '#d8d2cc'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, len = 5 + Math.random() * 10, light = Math.random() < 0.45;
+    g.strokeStyle = light ? `rgba(255,248,240,${0.15 + Math.random() * 0.25})` : `rgba(20,10,5,${0.12 + Math.random() * 0.2})`;
+    g.lineWidth = 0.6 + Math.random(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (Math.random() - 0.5) * 2); g.stroke();
   }
-  const mk=()=>{ const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(5,2); return t; };
-  const map=mk(); map.encoding=THREE.sRGBEncoding; return {map,bump:mk()};
+});
+// hair tips: soft dots with see-through gaps. Each shell layer keeps only the brighter centres,
+// so hairs thin out towards their tips.
+const STRANDS = canvasTex(256, 256, (g) => {
+  for (let i = 0; i < 2600; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 1.4 + Math.random() * 1.6, a = 0.55 + Math.random() * 0.45;
+    for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) {
+      if (x + ox < -4 || x + ox > 260 || y + oy < -4 || y + oy > 260) continue;
+      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+    }
+  }
+});
+function texFrom(canvas, rx, ry, srgb) {
+  const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+  if (srgb) t.encoding = THREE.sRGBEncoding; return t;
 }
 function tailTexture(){
   const c=document.createElement('canvas'); c.width=64; c.height=512; const g=c.getContext('2d');
@@ -25,115 +44,178 @@ function tailTexture(){
   g.fillStyle='rgba(70,40,30,0.35)'; g.fillRect(0,0,24,512); // darker top stripe
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1,6); t.encoding=THREE.sRGBEncoding; return t;
 }
-const FUR=furTextures(), TAILTEX=tailTexture();
-const KEYS=[[0,0,.40],[.05,.27,.40],[.17,.43,.42],[.40,.45,.43],[.57,.37,.44],[.67,.29,.47],[.76,.275,.49],[.86,.205,.47],[.95,.11,.44],[.985,.05,.43],[1,0,.43]];
-function profile(t){
-  for(let i=1;i<KEYS.length;i++) if(t<=KEYS[i][0]){ const a=KEYS[i-1], b=KEYS[i]; let u=(t-a[0])/(b[0]-a[0]); u=u*u*(3-2*u); return [a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u]; }
-  return [0,.43];
+const TAILTEX=tailTexture();
+
+/* A smooth, closed shape swept along z. Keys are [t, half-width, height above the centre line,
+   depth below it, centre-line height]; both ends are rounded caps. paint(colour, t, dx, dy)
+   colours each vertex (dy = +1 on top, -1 underneath). */
+function sample(K, t) {
+  let i = 1; while (i < K.length - 1 && t > K[i][0]) i++;
+  const a = K[i - 1], b = K[i]; let u = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))); u = u * u * (3 - 2 * u);
+  return a.map((v, j) => v + (b[j] - v) * u);
 }
+function sculpt(K, z0, z1, capA, capB, nu, nv, paint) {
+  const pos = [], col = [], uv = [], idx = [], c = new THREE.Color(), L = z1 - z0;
+  for (let i = 0; i <= nu; i++) {
+    const t = (1 - Math.cos(Math.PI * i / nu)) / 2, [, w, ht, hb, cy] = sample(K, t);
+    let k = 1;
+    if (t < capA) { const q = 1 - t / capA; k = Math.sqrt(Math.max(0, 1 - q * q)); }
+    if (t > 1 - capB) { const q = 1 - (1 - t) / capB; k = Math.sqrt(Math.max(0, 1 - q * q)); }
+    for (let j = 0; j <= nv; j++) {
+      const a = j / nv * Math.PI * 2, dx = Math.sin(a), dy = Math.cos(a);
+      pos.push(dx * w * k, cy + dy * (dy > 0 ? ht : hb) * k, z0 + L * t);
+      paint(c, t, dx, dy); col.push(c.r, c.g, c.b); uv.push(t * L, j / nv);
+    }
+  }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  // smooth the seam along the top and point the two tips straight out
+  const n = geo.attributes.normal, v = new THREE.Vector3();
+  for (let i = 0; i <= nu; i++) {
+    const a = i * (nv + 1), b = a + nv;
+    v.set(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize();
+    n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z);
+    if (i === 0 || i === nu) for (let j = 0; j <= nv; j++) n.setXYZ(a + j, 0, 0, i ? 1 : -1);
+  }
+  return geo;
+}
+/* Shell fur: copies of the skin pushed out along the normals and combed back towards the tail.
+   Outer layers are lighter, which gives the soft glossy rim real fur has. */
+function addFur(parent, geo, len, rep, circ) {
+  const map = texFrom(STRANDS, rep, rep * circ, false);
+  const base = geo.attributes.position, nrm = geo.attributes.normal;
+  for (let i = 1; i <= SHELLS; i++) {
+    const f = i / SHELLS, comb = f * f * len * 0.9, p = new Float32Array(base.count * 3);
+    for (let k = 0; k < base.count; k++) {
+      p[k * 3] = base.getX(k) + nrm.getX(k) * len * f;
+      p[k * 3 + 1] = base.getY(k) + nrm.getY(k) * len * f - comb * 0.3;
+      p[k * 3 + 2] = base.getZ(k) + nrm.getZ(k) * len * f - comb;
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    sg.setAttribute('normal', nrm); sg.setAttribute('color', geo.attributes.color); sg.setAttribute('uv', geo.attributes.uv); sg.setIndex(geo.index);
+    const shade = 0.7 + 0.45 * f;
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, map, alphaTest: 0.12 + 0.75 * f, color: new THREE.Color(shade, shade, shade) });
+    parent.add(mesh(sg, m, { cast: false }));
+  }
+}
+
 export function makeRat(isLouise){
   const g=new THREE.Group(), body=new THREE.Group(); g.add(body);
-  const base=new THREE.Color(isLouise?0x4a3329:0x3d271f), dark=base.clone().multiplyScalar(0.62);
-  const fawn=new THREE.Color(0x9a7563), white=new THREE.Color(0xf3ece4), pinkN=new THREE.Color(0xd9989a);
-  const geo=new THREE.SphereGeometry(1,56,40); const pos=geo.attributes.position; const cols=new Float32Array(pos.count*3); const col=new THREE.Color();
-  for(let i=0;i<pos.count;i++){
-    const s=pos.getY(i), rx=pos.getX(i), rz=pos.getZ(i); const m=Math.hypot(rx,rz)||1;
-    const dx=rx/m, dy=-rz/m; const ring=Math.sqrt(Math.max(0,1-s*s));
-    const t=(s+1)/2; const [R,cy]=profile(t);
-    const yScale = dy>0?0.88:0.72;
-    pos.setXYZ(i, dx*R*ring/Math.max(ring,1e-6)*Math.min(1,ring*8)*1.05, cy+dy*R*Math.min(1,ring*8)*yScale, -0.95+t*2.0);
-    // colour
-    col.copy(base);
-    if(dy>0.25) col.lerp(dark,(dy-0.25)*0.9);
-    const ang=Math.atan2(dx,-dy);
-    if(isLouise){
-      const edge=-0.18+0.12*Math.sin(t*26)+0.07*Math.sin(ang*6);
-      if(t>0.16&&t<0.7&&dy<edge) col.copy(white); else if(t>0.16&&t<0.7&&dy<edge+0.08) col.lerp(white,0.5);
-    } else {
-      if(t>0.3&&t<0.66&&dy<-0.72+0.06*Math.sin(t*30)) col.copy(white);
-    }
-    if(t>0.84){ const k=Math.min(1,(t-0.84)/0.1); col.lerp(fawn,k*(dy<0.3?0.85:0.45)); }
-    if(t>0.975) col.lerp(pinkN,Math.min(1,(t-0.975)/0.02));
-    cols[i*3]=col.r; cols[i*3+1]=col.g; cols[i*3+2]=col.b;
-  }
-  geo.setAttribute('color',new THREE.BufferAttribute(cols,3)); geo.computeVertexNormals();
-  const furMat=new THREE.MeshStandardMaterial({vertexColors:true,map:FUR.map,bumpMap:FUR.bump,bumpScale:0.025,roughness:0.78});
-  body.add(mesh(geo,furMat));
-  // ears: big, cupped, pink-beige
-  const earOut=new THREE.MeshStandardMaterial({color:0xd8a39b,roughness:0.55,side:THREE.DoubleSide,emissive:0x3a1512,emissiveIntensity:0.35});
-  const earIn=new THREE.MeshStandardMaterial({color:0xc98a86,roughness:0.6,side:THREE.DoubleSide});
+  // chocolate brown, darker along the back; Louise a touch lighter
+  const base=new THREE.Color(isLouise?0x46291e:0x372017), dark=base.clone().multiplyScalar(0.6);
+  const fawn=new THREE.Color(isLouise?0x8a6552:0x7d5a48), white=new THREE.Color(0xf1eae2), pinkN=new THREE.Color(0xbf7c78);
+  const furCol=(c,dy)=>{ c.copy(base); if(dy>0.2) c.lerp(dark,(dy-0.2)*0.8); };
+  // body: round rump and haunches, a deep belly, narrowing to the shoulders and neck
+  const BODY=[[0,.30,.30,.25,.35],[.15,.43,.40,.30,.38],[.35,.45,.43,.31,.40],[.6,.40,.40,.29,.41],[.8,.29,.30,.24,.42],[1,.2,.21,.18,.45]];
+  const bodyGeo=sculpt(BODY,-1.0,0.55,0.14,0.12,56,36,(c,t,dx,dy)=>{
+    furCol(c,dy);
+    if(isLouise){ // a broad white belly that curves up her sides
+      const edge=-0.3+0.1*Math.sin(t*23)+0.06*Math.sin(Math.atan2(dx,dy)*5);
+      if(t>0.1&&t<0.95&&dy<edge) c.copy(white); else if(t>0.1&&t<0.95&&dy<edge+0.12) c.lerp(white,0.45);
+    } else if(t>0.6&&dy<-0.8+0.05*Math.sin(t*40)&&Math.abs(dx)<0.35) c.copy(white); // Velma: a thin chest stripe
+  });
+  const skin=new THREE.MeshStandardMaterial({vertexColors:true,map:texFrom(UNDER,4,3,true),roughness:0.8,color:0xb8b8b8});
+  body.add(mesh(bodyGeo,skin)); addFur(body,bodyGeo,0.05,7,2.4);
+  // head: pivots at the neck so she can turn, look up and sniff
+  const head=new THREE.Group(); head.position.set(0,0.44,0.42); body.add(head);
+  const HEAD=[[0,.24,.23,.19,0],[.3,.24,.22,.18,.01],[.5,.2,.18,.15,0],[.72,.135,.12,.1,-.03],[.9,.08,.075,.065,-.05],[1,.055,.055,.045,-.06]];
+  const headGeo=sculpt(HEAD,-0.15,0.6,0.2,0.12,40,28,(c,t,dx,dy)=>{
+    furCol(c,dy);
+    if(t>0.55){ const k=Math.min(1,(t-0.55)/0.3); c.lerp(fawn,k*(dy<0.3?0.8:0.4)); } // fawn muzzle
+    if(isLouise&&dy<-0.55&&t<0.6) c.lerp(white,0.6);
+  });
+  head.add(mesh(headGeo,skin)); addFur(head,headGeo,0.028,7,1.3);
+  const nose=mesh(new THREE.SphereGeometry(0.03,12,8),new THREE.MeshStandardMaterial({color:pinkN,roughness:0.4})); nose.scale.set(1.15,0.8,0.8); nose.position.set(0,-0.045,0.6); head.add(nose);
+  // ears: rosy, rounded and cupped, set back on the head and facing forward and out
+  const earOut=new THREE.MeshStandardMaterial({color:0xa8655f,roughness:0.6,side:THREE.DoubleSide,emissive:0x3a1210,emissiveIntensity:0.25});
+  const earIn=new THREE.MeshStandardMaterial({color:0xbd7d76,roughness:0.65,side:THREE.DoubleSide,emissive:0x2a0c0a,emissiveIntensity:0.2});
+  const cup=(r,depth,m)=>{ const geo=new THREE.SphereGeometry(r,20,12,0,Math.PI*2,0,Math.PI*0.5); geo.scale(1,depth,1.12); geo.rotateX(-Math.PI/2); return mesh(geo,m,{cast:false}); };
   const ears=[], eyes=[];
   [-1,1].forEach(s=>{
-    const ear=new THREE.Group();
-    const cup=mesh(new THREE.SphereGeometry(0.2,20,14,0,Math.PI*2,0,Math.PI*0.55),earOut); cup.scale.set(1,1.15,0.45); ear.add(cup);
-    const inner=mesh(new THREE.SphereGeometry(0.17,18,12,0,Math.PI*2,0,Math.PI*0.5),earIn,{cast:false}); inner.scale.set(1,1.12,0.38); inner.position.z=0.015; ear.add(inner);
-    ear.rotation.set(-Math.PI/2+0.35,0,0); ear.rotateOnWorldAxis(new THREE.Vector3(0,1,0),-0.55*s); ear.rotateOnWorldAxis(new THREE.Vector3(0,0,1),-0.45*s);
-    const earPivot=new THREE.Group(); earPivot.position.set(0.19*s,0.73,0.43); earPivot.add(ear); body.add(earPivot); ears.push(earPivot);
-    // eye
-    const eye=mesh(new THREE.SphereGeometry(0.058,16,12),new THREE.MeshStandardMaterial({color:0x070405,roughness:0.06,metalness:0.1})); eye.position.set(0.172*s,0.585,0.70); body.add(eye);
-    const shine=new THREE.Mesh(new THREE.SphereGeometry(0.014,8,6),new THREE.MeshBasicMaterial({color:0xffffff})); shine.position.set(0.19*s,0.61,0.73); body.add(shine); eyes.push({eye,shine});
+    const earPivot=new THREE.Group(); earPivot.position.set(0.13*s,0.14,-0.01); head.add(earPivot);
+    const ear=new THREE.Group(); ear.rotation.set(-0.15,0.75*s,-0.35*s); earPivot.add(ear);
+    const outer=cup(0.13,0.42,earOut); outer.position.y=0.1; ear.add(outer);
+    const inner=cup(0.105,0.3,earIn); inner.position.set(0,0.1,0.012); ear.add(inner);
+    ears.push(earPivot);
+    // eyes: big, glossy and black, on the sides of the head
+    const eye=mesh(new THREE.SphereGeometry(0.055,16,12),new THREE.MeshStandardMaterial({color:0x050304,roughness:0.05,metalness:0.2}),{cast:false});
+    eye.position.set(0.172*s,0.085,0.2); head.add(eye);
+    const lid=mesh(new THREE.TorusGeometry(0.056,0.01,6,20),new THREE.MeshStandardMaterial({color:base.clone().lerp(fawn,0.25),roughness:0.8}),{cast:false});
+    lid.position.copy(eye.position); lid.rotation.y=Math.PI/2-0.45*s; head.add(lid);
+    const shine=new THREE.Mesh(new THREE.SphereGeometry(0.01,8,6),new THREE.MeshBasicMaterial({color:0xffffff})); shine.position.set(0.2*s,0.108,0.228); head.add(shine);
+    eyes.push({eye,shine});
   });
-  // legs: furry limbs that start inside the body and end in pink paws on the floor,
-  // so the feet stay attached. Each leg swings from a hip/shoulder pivot (see animateRat).
-  const legMat=new THREE.MeshStandardMaterial({color:base.clone().lerp(fawn,0.3).lerp(white,isLouise?0.1:0.03),map:FUR.map,roughness:0.8});
-  const pawMat=new THREE.MeshStandardMaterial({color:0xe2aaa6,roughness:0.6});
+  // legs: short furry limbs tucked under the body, ending in small pink paws.
+  // Each leg swings from a hip/shoulder pivot (see animateRat).
+  const legMat=new THREE.MeshStandardMaterial({color:base.clone().lerp(fawn,0.25).lerp(white,isLouise?0.12:0.03),map:texFrom(UNDER,1,1,true),roughness:0.85});
+  const pawMat=new THREE.MeshStandardMaterial({color:0xd0938c,roughness:0.6});
   const legs=[];
-  // [side x, pivot height, pivot z, floor x, front?]
-  [[0.19,0.30,0.30,0.25,true],[0.22,0.26,-0.56,0.29,false]].forEach(([hx,hy,hz,fx,front])=>[-1,1].forEach(s=>{
+  // [side x, pivot height, pivot z, floor x, front?, phase]: a scampering half-bound, the
+  // front paws one after the other and the hind feet pushing off almost together
+  [[0.16,0.25,0.30,0.2,true,0],[0.16,0.25,0.30,0.2,true,0.9],[0.25,0.23,-0.5,0.27,false,Math.PI],[0.25,0.23,-0.5,0.27,false,Math.PI+0.35]]
+  .forEach(([hx,hy,hz,fx,front,phase],n)=>{ const s=n%2?1:-1;
     const leg=new THREE.Group(); leg.position.set(hx*s,hy,hz); g.add(leg);
     const len=hy-0.04;
-    if(!front){ // haunch: the big rounded thigh that blends into the body
-      const thigh=mesh(new THREE.SphereGeometry(0.15,16,12),legMat); thigh.scale.set(0.75,1,1.15); thigh.position.set(0,-0.03,0.02); leg.add(thigh); }
-    const limb=mesh(new THREE.CylinderGeometry(front?0.065:0.075,0.042,len,10),legMat);
+    if(!front){ const thigh=mesh(new THREE.SphereGeometry(0.13,14,10),legMat); thigh.scale.set(0.8,1,1.2); thigh.position.set(0,-0.05,0.02); leg.add(thigh); }
+    const limb=mesh(new THREE.CylinderGeometry(front?0.05:0.06,0.028,len,8),legMat);
     limb.position.set((fx-hx)*s*0.5,-len/2,front?0.02:-0.03); limb.rotation.z=(fx-hx)*s*1.6; leg.add(limb);
     const paw=new THREE.Group(); paw.position.set((fx-hx)*s,-len,front?0.04:0.0); leg.add(paw);
-    const palm=mesh(new THREE.SphereGeometry(0.06,12,8),pawMat); palm.scale.set(1,0.5,front?1.25:1.9); palm.position.z=front?0.03:0.06; paw.add(palm);
+    const palm=mesh(new THREE.SphereGeometry(0.048,12,8),pawMat); palm.scale.set(1,0.45,front?1.25:2.0); palm.position.z=front?0.025:0.05; paw.add(palm);
     const nToes=front?4:5;
     for(let f=0;f<nToes;f++){ const sp=(f-(nToes-1)/2);
-      const toe=mesh(new THREE.CylinderGeometry(0.013,0.011,front?0.075:0.09,5),pawMat); toe.rotation.x=Math.PI/2; toe.rotation.z=sp*0.28;
-      toe.position.set(sp*0.026,-0.004,(front?0.1:0.16)+Math.cos(sp*0.6)*0.01); paw.add(toe);
-      const tip=mesh(new THREE.SphereGeometry(0.014,6,5),pawMat,{cast:false}); tip.position.set(sp*0.026+Math.sin(sp*0.28)*0.04,-0.004,toe.position.z+0.04); paw.add(tip); }
-    // trot: diagonal pairs move together (front-left with back-right)
-    legs.push({leg,paw,len,front,phase:(front===(s<0))?0:Math.PI});
-  }));
-  // whiskers: long, fine, drooping. Each side hangs from a pivot at the nose so it can twitch.
-  const whiskMat=new THREE.LineBasicMaterial({color:0xe8e0d8,transparent:true,opacity:0.75}), whiskers=[];
-  [-1,1].forEach(s=>{ const wp=[], pv=new THREE.Vector3(0.06*s,0.46,0.93);
-    for(let k=0;k<7;k++){ const ox=0.06*s, oy=0.44+(k%3)*0.018, oz=0.93-(k%4)*0.025;
-    const ang=-0.35+k*0.12, L=0.55+Math.random()*0.3;
+      const toe=mesh(new THREE.CylinderGeometry(0.01,0.008,front?0.045:0.06,5),pawMat,{cast:false}); toe.rotation.x=Math.PI/2; toe.rotation.z=sp*0.28;
+      toe.position.set(sp*0.022,-0.004,(front?0.07:0.12)+Math.cos(sp*0.6)*0.01); paw.add(toe);
+      const tip=mesh(new THREE.SphereGeometry(0.01,6,5),pawMat,{cast:false}); tip.position.set(sp*0.022+Math.sin(sp*0.28)*0.025,-0.004,toe.position.z+0.025); paw.add(tip); }
+    legs.push({leg,paw,len,front,phase});
+  });
+  // whiskers: long, fine, drooping. Each side hangs from a pivot on the muzzle so it can twitch.
+  const whiskMat=new THREE.LineBasicMaterial({color:0xe8e0d8,transparent:true,opacity:0.45}), whiskers=[];
+  [-1,1].forEach(s=>{ const wp=[], pv=new THREE.Vector3(0.05*s,-0.06,0.53);
+    for(let k=0;k<7;k++){ const ox=0.05*s, oy=-0.07+(k%3)*0.016, oz=0.53-(k%4)*0.022;
+    const ang=-0.35+k*0.12, L=0.42+Math.random()*0.22;
     const mx=ox+Math.cos(ang)*L*0.5*s, mz=oz+Math.sin(ang)*L*0.5+0.1, my=oy+0.02;
-    const ex=ox+Math.cos(ang)*L*s, ez=oz+Math.sin(ang)*L+0.12, ey=oy-0.06-k*0.008;
+    const ex=ox+Math.cos(ang)*L*s, ez=oz+Math.sin(ang)*L+0.12, ey=oy-0.07-k*0.008;
     wp.push(new THREE.Vector3(ox,oy,oz),new THREE.Vector3(mx,my,mz),new THREE.Vector3(mx,my,mz),new THREE.Vector3(ex,ey,ez)); }
-    const side=new THREE.Group(); side.position.copy(pv); body.add(side);
+    const side=new THREE.Group(); side.position.copy(pv); head.add(side);
     side.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wp.map(p=>p.sub(pv))),whiskMat));
     whiskers.push({g:side,s}); });
-  // tail: thick at the base, tapering, scaly
-  const tail=new THREE.Group(); tail.position.set(0,0.36,-0.9); g.add(tail);
-  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-0.22,-0.45),new THREE.Vector3(0.12,-0.32,-1.0),new THREE.Vector3(0.45,-0.33,-1.55),new THREE.Vector3(0.95,-0.33,-1.85)]);
-  const tg=new THREE.TubeGeometry(curve,48,1,8,false); const tp=tg.attributes.position;
-  for(let i=0;i<=48;i++){ const c=curve.getPointAt(i/48), r=0.085*(1-i/48)+0.012;
-    for(let j=0;j<=8;j++){ const idx=i*9+j; const v=new THREE.Vector3().fromBufferAttribute(tp,idx).sub(c).multiplyScalar(r).add(c); tp.setXYZ(idx,v.x,v.y,v.z); } }
-  tg.computeVertexNormals();
-  tail.add(mesh(tg,new THREE.MeshStandardMaterial({color:0xc29486,map:TAILTEX,roughness:0.55})));
+  // tail: thick and furry-brown at the base, tapering, pink and scaly
+  const tail=new THREE.Group(); tail.position.set(0,0.31,-0.92); g.add(tail);
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-0.17,-0.45),new THREE.Vector3(0.12,-0.26,-1.0),new THREE.Vector3(0.45,-0.28,-1.55),new THREE.Vector3(0.95,-0.28,-1.85)]);
+  const tg=new THREE.TubeGeometry(curve,48,1,8,false); const tp=tg.attributes.position, tcol=[], tc=new THREE.Color(), pinkT=new THREE.Color(0xb98a80);
+  for(let i=0;i<=48;i++){ const c=curve.getPointAt(i/48), r=0.09*(1-i/48)+0.012;
+    tc.copy(base).lerp(pinkT,Math.min(1,i/7));
+    for(let j=0;j<=8;j++){ const idx=i*9+j; const v=new THREE.Vector3().fromBufferAttribute(tp,idx).sub(c).multiplyScalar(r).add(c); tp.setXYZ(idx,v.x,v.y,v.z); tcol.push(tc.r,tc.g,tc.b); } }
+  tg.setAttribute('color',new THREE.Float32BufferAttribute(tcol,3)); tg.computeVertexNormals();
+  tail.add(mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,map:TAILTEX,roughness:0.55})));
   const tailPts=[]; for(let k=1;k<=10;k++) tailPts.push(curve.getPointAt(k/10)); // checked against the walls each frame
   g.scale.setScalar(1.1);
   scene.add(g);
-  const idle={blinkIn:1+Math.random()*3,blink:-1,ear:[{in:2+Math.random()*4,t:-1},{in:3+Math.random()*4,t:-1}],whisk:-1,whiskIn:1+Math.random()*2,breath:Math.random()*6};
-  return {g,body,tail,tailPts,tailBend:0,legs,ears,eyes,whiskers,idle,heading:0,moving:0,stride:0};
+  const idle={blinkIn:1+Math.random()*3,blink:-1,ear:[{in:2+Math.random()*4,t:-1},{in:3+Math.random()*4,t:-1}],whisk:-1,whiskIn:1+Math.random()*2,breath:Math.random()*6,
+    look:{in:1+Math.random()*2,yaw:0,pitch:0,ty:0,tp:0},sniff:0,sniffIn:Math.random()*2};
+  return {g,body,head,nose,tail,tailPts,tailBend:0,legs,ears,eyes,whiskers,idle,heading:0,moving:0,stride:0};
 }
 
-/* Walk cycle: a quick rat trot. The legs swing from the hip and shoulder, paws lift on the
-   way forward and press flat on the way back, and the body bobs twice per stride. */
+/* Walk cycle: a quick rat scamper. Front paws step one after the other and the hind feet
+   push off almost together, so the spine stretches and bunches and the body rocks nose-down,
+   then rump-down. The head stays steadier than the body, the way a real rat's does. */
 export function animateRat(r, dt, t, i) {
   const m = r.moving;
-  r.stride += dt * (8 + 16 * m);
+  r.stride += dt * (8 + 14 * m);
   const ph = r.stride;
-  r.body.position.y = Math.abs(Math.sin(ph)) * 0.045 * m;
-  r.body.rotation.x = Math.sin(ph) * 0.035 * m;
-  keepTailInside(r, Math.sin(t * (m > 0.2 ? 11 : 2.5) + i) * 0.35, dt);
+  r.body.position.y = Math.abs(Math.sin(ph)) * 0.04 * m - 0.02 * m;    // bob, and crouch a little lower when running
+  r.body.rotation.x = Math.sin(ph + 1.2) * 0.06 * m;                    // rock nose-down / rump-down
+  r.body.position.z = Math.sin(ph) * 0.025 * m;
+  r.stretch = 1 + Math.sin(ph) * 0.045 * m;                             // the spine stretches and bunches
+  keepTailInside(r, Math.sin(t * (m > 0.2 ? 9 : 2.2) + i) * (0.22 + 0.15 * m), dt);
   for (const L of r.legs) {
     const p = ph + L.phase, sw = Math.sin(p), lift = Math.max(0, -Math.cos(p)); // +x rotation swings the paw back, so it moves forward while cos < 0
-    const amp = (L.front ? 0.55 : 0.5) * m;
+    const amp = (L.front ? 0.55 : 0.6) * m;
     L.leg.rotation.x = sw * amp;                       // swing forward and back
     L.leg.position.y = L.len + 0.04 + lift * 0.05 * m; // lift the paw on the way forward
     L.paw.rotation.x = -sw * amp - lift * 0.35 * m;    // keep the paw flat, toes up as it lifts
@@ -189,7 +271,8 @@ function idleLife(r, dt, still) {
   // breathing: a slow, gentle swell of the ribs, about 40 breaths a minute when resting
   s.breath += dt * (4.2 + 3 * (1 - still));
   const b = Math.sin(s.breath);
-  r.body.scale.set(1 + b * 0.014 * still, 1 + b * 0.02 * still, 1 - b * 0.004 * still);
+  const st = r.stretch || 1;
+  r.body.scale.set((1 + b * 0.014 * still) / Math.sqrt(st), (1 + b * 0.02 * still) / Math.sqrt(st), (1 - b * 0.004 * still) * st);
   r.body.position.y += b * 0.006 * still;
   // blinks: every 2 to 6 seconds, sometimes a double blink
   s.blinkIn -= dt;
@@ -210,5 +293,18 @@ function idleLife(r, dt, still) {
   if (s.whiskIn <= 0 && s.whisk < 0) { s.whisk = 0; s.whiskIn = rnd(0.8, 3); }
   let w = 0;
   if (s.whisk >= 0) { s.whisk += dt; const k = s.whisk / 0.5; w = k >= 1 ? 0 : Math.sin(k * Math.PI * 4) * (1 - k) * 0.16; if (k >= 1) s.whisk = -1; }
+  // looking around: every few seconds she turns her head to something new (running: eyes front)
+  const L = s.look; L.in -= dt;
+  if (L.in <= 0) { L.in = rnd(1.2, 4); const big = Math.random() < 0.3; L.ty = rnd(-1, 1) * (big ? 0.7 : 0.35); L.tp = rnd(-0.25, big ? 0.15 : 0.1); }
+  const ty = L.ty * still, tp = L.tp * still + 0.08 * (1 - still);
+  L.yaw += (ty - L.yaw) * Math.min(1, dt * 5); L.pitch += (tp - L.pitch) * Math.min(1, dt * 5);
+  // sniffing: quick little nods with a wiggling nose
+  s.sniffIn -= dt;
+  if (s.sniffIn <= 0 && s.sniff <= 0) { s.sniff = rnd(0.6, 1.4); s.sniffIn = rnd(1.5, 5); }
+  let sn = 0;
+  if (s.sniff > 0) { s.sniff -= dt; sn = Math.sin(s.sniff * 38) * 0.5 + 0.5; }
+  r.head.rotation.set(L.pitch - r.body.rotation.x * 0.7 + sn * 0.035 * still, L.yaw, L.yaw * -0.15);
+  r.nose.scale.set(1.15 + sn * 0.12, 0.8 - sn * 0.08, 0.8 + sn * 0.1);
+  if (sn) w += sn * 0.05;
   for (const wh of r.whiskers) { wh.g.rotation.y = -wh.s * (w + Math.sin(s.breath * 0.5) * 0.03) * (0.4 + 0.6 * still); wh.g.rotation.x = w * 0.4; }
 }
