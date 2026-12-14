@@ -8,7 +8,7 @@ import { sfx } from '../audio/audio.js';
 
 /* What each puzzle spot gives a rat to treasure. Unknown spots get a star and the spot's name. */
 const SPOT_ART = {
-  jar: ['🌻', 'Sunflower seeds', 'One whole bag, crunched.'],
+  jar: ['🍪', 'The cookie jar', 'One bag of seeds, crunched.'],
   fridge: ['🥛', 'Yogurt achieved', 'Best day of Velma’s life.'],
   toast: ['🍞', 'Toast crumbs', 'Louise regrets nothing.'],
   basket: ['🧦', 'Sock nest', 'Napping in it: later.'],
@@ -17,7 +17,13 @@ const SPOT_ART = {
   vanity: ['💧', 'Drip counter', 'Counting is basically fixing.'],
   tub: ['🦆', 'A toy friend', 'The duck squeaked back.'],
   loo: ['🧻', 'Cardboard tube home', 'Please forward the mail.'],
-  trunk: ['🥜', 'One single peanut', 'And a tiny teacup!'],
+  machine: ['⚙️', 'The Rat-o-matic', 'It runs backwards, too!'],
+  washer: ['🧺', 'Warm sock pile', 'Never leaving.'],
+  jars: ['🥜', 'Peanut butter paws', 'Sticky paws, full heart.'],
+  seesaw: ['⚖️', 'Perfect balance', 'One seed for you, one for me.'],
+  carrots: ['🥕', 'A giant carrot', 'Bigger than Velma.'],
+  sunflower: ['🌻', 'Cheekfuls of seeds', 'Seven in each cheek.'],
+  trunk: ['🫖', 'Tiny teacup treasure', 'And a single peanut!'],
   thermo: ['🌡️', 'Below zero', 'Cold tail, warm heart.'],
   music: ['🎵', 'Our song', 'We have a song?'],
 };

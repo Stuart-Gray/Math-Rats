@@ -6,16 +6,16 @@ import { world } from '../game/state.js';
 import { room, mesh, mat, W, D } from './world.js';
 
 /* ---------- drawing helpers (2D canvas) ---------- */
-function canvasTex(w, h, draw) {
+export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
 }
-function text(g, str, x, y, size, color, { font = 'Georgia, serif', weight = '700', align = 'center' } = {}) {
+export function text(g, str, x, y, size, color, { font = 'Georgia, serif', weight = '700', align = 'center' } = {}) {
   g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(str, x, y);
 }
-function ell(g, x, y, rx, ry, color) { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
+export function ell(g, x, y, rx, ry, color) { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
 /* A cartoon rat portrait, head and shoulders, centred on (x, y) with size s. */
-function ratPortrait(g, x, y, s, { fur = '#4a3026', belly = null, stripe = false, robe = null, bow = null, specs = false } = {}) {
+export function ratPortrait(g, x, y, s, { fur = '#4a3026', belly = null, stripe = false, robe = null, bow = null, specs = false } = {}) {
   // shoulders / robe
   g.fillStyle = robe || fur; g.beginPath(); g.ellipse(x, y + s * 1.25, s * 1.15, s * 0.8, 0, Math.PI, 0); g.fill();
   if (belly) ell(g, x, y + s * 1.05, s * 0.5, s * 0.45, belly);
@@ -34,11 +34,23 @@ function ratPortrait(g, x, y, s, { fur = '#4a3026', belly = null, stripe = false
   [-1, 1].forEach(k => { for (let j = -1; j <= 1; j++) { g.beginPath(); g.moveTo(x + k * s * 0.15, y + s * 0.3); g.quadraticCurveTo(x + k * s * 0.6, y + s * (0.25 + j * 0.1), x + k * s * 0.95, y + s * (0.3 + j * 0.16)); g.stroke(); } });
   if (bow) { g.fillStyle = bow; g.beginPath(); g.moveTo(x + s * 0.35, y - s * 0.62); g.lineTo(x + s * 0.7, y - s * 0.8); g.lineTo(x + s * 0.7, y - s * 0.44); g.closePath(); g.moveTo(x + s * 0.35, y - s * 0.62); g.lineTo(x + s * 0.02, y - s * 0.84); g.lineTo(x + s * 0.06, y - s * 0.44); g.closePath(); g.fill(); ell(g, x + s * 0.36, y - s * 0.62, s * 0.08, s * 0.08, bow); }
 }
-function caption(g, w, h, str, bg = '#f6ead2', fg = '#3a2438') {
+export function caption(g, w, h, str, bg = '#f6ead2', fg = '#3a2438') {
   g.fillStyle = bg; g.fillRect(0, h - 64, w, 64);
   let size = 34; g.font = `700 ${size}px Georgia, serif`; while (size > 18 && g.measureText(str).width > w - 24) { size -= 2; g.font = `700 ${size}px Georgia, serif`; }
   text(g, str, w / 2, h - 32, size, fg);
 }
+
+/* A text label that always faces the camera (seesaw weights, machine dials). */
+export function labelSprite(str, { h = 0.42, bg = '#fff8e8', fg = '#3a2438', border = '#7a5a3c' } = {}) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), H = 96;
+  g.font = `900 64px Georgia, serif`; const tw = Math.ceil(g.measureText(str).width) + 44; c.width = Math.max(H, tw); c.height = H;
+  g.fillStyle = border; roundRect(g, 0, 0, c.width, H, 30); g.fill();
+  g.fillStyle = bg; roundRect(g, 6, 6, c.width - 12, H - 12, 24); g.fill();
+  g.font = `900 64px Georgia, serif`; g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, c.width / 2, H / 2 + 3);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); sp.scale.set(h * c.width / H, h, 1); return sp;
+}
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
 /* ---------- hanging things on the walls ---------- */
 /* A framed picture on the back wall (wall 'back', at x) or the left wall (wall 'left', at z). */
@@ -211,6 +223,56 @@ export function bathroomDecor() {
       ell(g, x, y, 34, 50, '#e9e2d6'); g.fillStyle = '#ffffff'; g.fillRect(x - 34, y - 50 + 100 * (1 - f), 68, 100 * f); ell(g, x, y - 50, 34, 10, '#c9bfae'); ell(g, x, y - 50, 12, 6, '#8a7a6a');
       text(g, l, x, h * 0.88, i === 3 ? 22 : 34, i === 3 ? '#c8414f' : '#3a2438', { font: 'sans-serif' }); });
   } });
+}
+
+export function basementDecor() {
+  // Employee of the Month, between the laundry chute and the Rat-o-matic
+  picture({ at: -1.0, y: 5.6, w: 1.5, h: 1.9, frame: 0x8d8a80, frameW: 0.08, glow: 0.35, draw: (g, w, h) => {
+    g.fillStyle = '#fff4df'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f6fb0'; g.fillRect(0, 0, w, 80);
+    text(g, 'EMPLOYEE OF', w / 2, 26, 30, '#fff', { font: 'sans-serif', weight: '900' }); text(g, 'THE MONTH', w / 2, 60, 30, '#fff', { font: 'sans-serif', weight: '900' });
+    ratPortrait(g, w / 2, h * 0.46, w * 0.22, { fur: '#4a3026', stripe: true });
+    caption(g, w, h, 'Velma (button pusher)');
+  } });
+  // the lost sock poster on the left wall
+  picture({ wall: 'left', at: -0.6, y: 4.0, w: 1.7, h: 2.1, frame: 0xf3ede2, frameW: 0.04, glow: 0.3, draw: (g, w, h) => {
+    g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h);
+    text(g, 'MISSING', w / 2, 52, 70, '#c8414f', { font: 'sans-serif', weight: '900' });
+    g.save(); g.translate(w / 2, h * 0.44); g.rotate(-0.3); g.fillStyle = '#d9536f'; g.fillRect(-30, -80, 60, 110); g.fillRect(-30, 10, 100, 50); g.fillStyle = '#fff'; g.fillRect(-30, -60, 60, 14); g.fillRect(-30, -30, 60, 14); g.restore();
+    text(g, 'ONE SOCK', w / 2, h * 0.72, 44, '#3a2438', { font: 'sans-serif', weight: '900' });
+    text(g, 'Last seen: the washing machine', w / 2, h * 0.82, 24, '#3a2438', { weight: '400' });
+    text(g, 'Reward: the other sock', w / 2, h * 0.91, 26, '#c8414f');
+  } });
+  clock({ wall: 'left', at: 7.0, y: 4.6, r: 0.6, wood: 0x5a4a3e });
+}
+
+export function gardenDecor() {
+  // a hand-painted sign on the fence behind the seesaw
+  picture({ at: 1.5, y: 2.3, w: 3.4, h: 0.95, frame: 0x8a6440, frameW: 0.08, glow: 0.3, draw: (g, w, h) => {
+    g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h);
+    text(g, 'KEEP IT BALANCED!', w / 2, h * 0.34, 50, '#3a2438', { font: 'sans-serif', weight: '900' });
+    text(g, 'Whatever you do to one side, do to the other.', w / 2, h * 0.74, 30, '#5f9272');
+  } });
+  // "Beware of the cat" on the left fence, with the cat crossed out (wishful thinking)
+  picture({ wall: 'left', at: -4.0, y: 2.2, w: 1.5, h: 1.1, frame: 0x8a6440, frameW: 0.06, glow: 0.3, draw: (g, w, h) => {
+    g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h); text(g, 'NO CATS', w / 2, 40, 48, '#c8414f', { font: 'sans-serif', weight: '900' });
+    const cx = w / 2, cy = h * 0.62; ell(g, cx, cy + 20, 50, 36, '#6a6a72'); ell(g, cx, cy - 26, 34, 30, '#6a6a72');
+    g.fillStyle = '#6a6a72'; g.beginPath(); g.moveTo(cx - 30, cy - 40); g.lineTo(cx - 22, cy - 72); g.lineTo(cx - 8, cy - 48); g.moveTo(cx + 30, cy - 40); g.lineTo(cx + 22, cy - 72); g.lineTo(cx + 8, cy - 48); g.fill();
+    g.strokeStyle = '#c8414f'; g.lineWidth = 12; g.beginPath(); g.arc(cx, cy, 82, 0, 7); g.stroke(); g.beginPath(); g.moveTo(cx - 58, cy - 58); g.lineTo(cx + 58, cy + 58); g.stroke();
+    text(g, '(rats welcome)', w / 2, h - 22, 26, '#3a2438', { weight: '400' });
+  } });
+  // a birdhouse on the back fence
+  const bh = new THREE.Group(); bh.position.set(-8.6, 2.4, -D / 2 + 0.45); room.add(bh);
+  const body = mesh(new THREE.BoxGeometry(0.8, 0.8, 0.6), mat(0x5b86c4)); bh.add(body);
+  const roof = mesh(new THREE.ConeGeometry(0.66, 0.45, 4), mat(0xd9363f)); roof.rotation.y = Math.PI / 4; roof.position.y = 0.62; bh.add(roof);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.12, 14), new THREE.MeshBasicMaterial({ color: 0x1a1118 })); hole.position.set(0, 0.05, 0.31); bh.add(hole);
+  // a sundial: the garden's maths clock (the shadow is drawn on, so it is always snack o'clock)
+  const dial = canvasTex(256, 256, (g, s) => { ell(g, s / 2, s / 2, s / 2, s / 2, '#cfc8bb'); ell(g, s / 2, s / 2, s / 2 - 10, s / 2 - 10, '#e6e0d4');
+    ['12', '1+2', '2×3', '9'].forEach((l, i) => { const a = i / 4 * Math.PI * 2 - Math.PI / 2; text(g, l, s / 2 + Math.cos(a) * 92, s / 2 + Math.sin(a) * 92, 30, '#3a2438'); });
+    g.strokeStyle = 'rgba(40,30,30,.45)'; g.lineWidth = 12; g.beginPath(); g.moveTo(s / 2, s / 2); g.lineTo(s / 2 + 70, s / 2 + 40); g.stroke(); });
+  const ped = mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.9, 16), mat(0xbab4a8)); ped.position.set(9.6, 0.45, 2.0); room.add(ped);
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.1, 28), [mat(0xbab4a8), new THREE.MeshStandardMaterial({ map: dial, roughness: 0.8 }), mat(0xbab4a8)]); face.position.set(9.6, 0.95, 2.0); room.add(face);
+  const gnomon = mesh(new THREE.CylinderGeometry(0.02, 0.3, 0.5, 3), mat(0x8a7a5a, { metalness: 0.5 })); gnomon.position.set(9.6, 1.2, 2.0); room.add(gnomon);
+  world.cols.push({ x: 9.6, z: 2.0, w: 1.2, d: 1.2 });
 }
 
 export function atticDecor() {

@@ -18,4 +18,5 @@ export const world = {
   catZs: [],
   lap: null,                // the toilet zoomies tracker
   cage: null,               // the kitchen cage (its door swings open in the intro)
+  props: {},                // puzzle props that show the current puzzle, by puzzle id: { show(p), solve(p) }
 };
