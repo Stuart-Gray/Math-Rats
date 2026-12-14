@@ -4,9 +4,11 @@
    - Easy and Medium never use negative numbers
    - forced-negative puzzles (the attic thermometer) always go below zero
    - with "Include negative integers" off, no level uses negatives (except forced puzzles)
+   - the Rat-o-matic machine chain (basement) turns x into c, and the undo chain turns c back into x
    Run with `npm test`. */
 import { CATS, LEVEL_NAMES, makeProblem, hasNegative } from '../src/maths/generator.js';
 import { plainEq } from '../src/maths/format.js';
+import { opChain, undoChain, runChain } from '../src/maths/chain.js';
 
 const N = 3000;
 let failures = 0, total = 0;
@@ -38,6 +40,11 @@ for (const type of types) for (let lvl = 1; lvl <= 4; lvl++) for (const force of
     if (lvl < 3 && !force && hasNegative(p)) fail(`${type} ${LEVEL_NAMES[lvl]} used a negative`, p);
     if (!allowNeg && !force && hasNegative(p)) fail(`${type} ${LEVEL_NAMES[lvl]} used a negative with negatives off`, p);
     if (force && p.x >= 0) fail(`${type} L${lvl} forced puzzle not below zero`, p);
+    const ch = opChain(p);
+    if (ch) {
+      const fwd = runChain(p.x, ch), back = runChain(p.c, undoChain(ch));
+      if (fwd[fwd.length - 1] !== p.c || back[back.length - 1] !== p.x || !fwd.concat(back).every(Number.isInteger)) fail(`${type} L${lvl} machine chain does not match`, p);
+    } else if (type !== 'vb') fail(`${type} has no machine chain`, p);
     if (hasNegative(p)) negSeen++;
     maxAbs = Math.max(maxAbs, Math.abs(p.c), ...p.steps.map(s => Math.abs(s.ans)));
   }

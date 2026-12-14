@@ -38,13 +38,14 @@ export const saveStats = () => saveJSON(STAT_KEY, stats);
 export function resetStats() { Object.keys(stats).forEach(k => delete stats[k]); normStats(); saveStats(); }
 
 /* ---------- the current run ---------- */
-// Version 5 added the Bathroom as room 3, so the attic moved from index 2 to 3.
-// Saves without `rooms` come from the 3-room version.
-export const ROOM_COUNT = 4;
+// Version 5 added the Bathroom as room 3; Version 8 added the Basement and Garden before the attic.
+// The attic was index 2 in the 3-room version (saves without `rooms`), 3 in the 4-room version, and is 5 now.
+export const ROOM_COUNT = 6;
+const ATTIC = 5;
 export function loadRun() {
   const s = loadJSON(SAVE_KEY);
   if (!s || typeof s.level !== 'number') return null;
-  if (!s.rooms && s.level === 2) s.level = 3;
+  if ((!s.rooms && s.level === 2) || (s.rooms === 4 && s.level === 3)) s.level = ATTIC;
   s.jokes = Array.isArray(s.jokes) ? s.jokes : [];
   return s;
 }

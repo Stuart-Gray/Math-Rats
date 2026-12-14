@@ -54,12 +54,27 @@ function tiles(bg, grout, accent, n, rep) {
   }, 512, rep);
 }
 
+/* Brick wall: offset rows of rectangular bricks with mortar (the basement). */
+function bricks(bg, mortar, alt, rep) {
+  return tex((g, s) => { g.fillStyle = mortar; g.fillRect(0, 0, s, s); const rows = 16, h = s / rows, bw = s / 4;
+    for (let r = 0; r < rows; r++) for (let i = -1; i < 4; i++) { const x = i * bw + (r % 2 ? bw / 2 : 0);
+      g.fillStyle = (r * 5 + i * 3) % 7 === 0 ? alt : bg; g.fillRect(x + 3, r * h + 3, bw - 6, h - 6); }
+  }, 512, rep);
+}
+/* Grass: green with lots of little blades (the garden). */
+function grass(bg, blade, rep) {
+  return tex((g, s) => { g.fillStyle = bg; g.fillRect(0, 0, s, s); g.strokeStyle = blade; g.lineWidth = 2;
+    for (let i = 0; i < 1400; i++) { const x = (i * 97.3) % s, y = (i * 53.7 + (i % 7) * 31) % s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + ((i % 5) - 2), y - 6 - (i % 4) * 2); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc((i * 151) % s, (i * 83) % s, 18 + (i % 3) * 8, 0, 7); g.fill(); }
+  }, 512, rep);
+}
+
 /* Floor and the two walls the camera can see. */
 export function shell(theme) {
-  const [fk, f1, f2, f3] = theme.floor[0] === 'tiles' ? theme.floor : ['planks', ...theme.floor];
-  const floorT = fk === 'tiles' ? tiles(f1, f2, null, 8, [4, 3]) : planks(f1, f2, f3, [3, 2]);
+  const [fk, f1, f2, f3] = ['tiles', 'grass'].includes(theme.floor[0]) ? theme.floor : ['planks', ...theme.floor];
+  const floorT = fk === 'tiles' ? tiles(f1, f2, null, 8, [4, 3]) : fk === 'grass' ? grass(f1, f2, [3, 2]) : planks(f1, f2, f3, [3, 2]);
   const [wk, w1, w2, w3] = theme.wall;
-  const wallT = wk === 'wallpaper' ? wallpaper(w1, w2, w3) : wk === 'tiles' ? tiles(w1, w3, w2, 8, [5, 2]) : planks(w1, w2, w3, [2, 1]);
+  const wallT = wk === 'wallpaper' ? wallpaper(w1, w2, w3) : wk === 'tiles' ? tiles(w1, w3, w2, 8, [5, 2]) : wk === 'bricks' ? bricks(w1, w3, w2, [4, 2]) : planks(w1, w2, w3, [2, 1]);
   const floor = mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.9 }), { cast: false });
   floor.rotation.x = -Math.PI / 2; floor.name = 'floor'; room.add(floor);
   const wm = new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.95 });
@@ -126,5 +141,5 @@ export function clearRoom() {
     });
   }
   maps.forEach(t => t.dispose()); mats.forEach(m => m.dispose()); // free GPU memory between rooms (phones)
-  world.cols = []; world.ramps = []; world.fades = []; world.anim = []; world.catZs = []; world.lap = null;
+  world.cols = []; world.ramps = []; world.fades = []; world.anim = []; world.catZs = []; world.lap = null; world.props = {};
 }

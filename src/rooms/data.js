@@ -87,9 +87,53 @@ export const ROOMS = [
           ? [['v', `A roll of ${X} sheets got shared equally between ${p.a} rats. Then I used ${p.b} of my sheets to make a nest.`], ['l', `Now you have ${p.c} sheets left. How many sheets were on the whole roll?`]]
           : [['v', 'Someone stacked the spare toilet paper into a tower, and the top roll has an equation on it.'], ['l', 'Solve it and we get the cardboard tube. Best toy ever.']] },
     ] },
+  { name: 'The Basement', short: 'basement',
+    theme: { floor: ['tiles', '#9a958d', '#7d7871'], wall: ['bricks', '#a86a54', '#94604c', '#d8cfc2'], trim: 0x5a4a3e, bg: 0x3e3640, out: 0x2e2a30 },
+    intro: [['v', 'WHEEEE! Down the laundry chute and SPLOOF, right into a pile of warm socks.'], ['l', 'The basement! It rumbles, it hums, and somebody built a giant machine down here. I need to push every button.']],
+    start: [-2.6, -3.4], door: -6.5,
+    crumbs: [[-5, -1], [0.5, 1], [8.5, 1.5], [-0.6, -6.0], [9.5, 4.2], [3.5, 5.5], [-7, 6.5]],
+    jokes: [['v', 'Where do lost socks go? I have found them. They are all down here. I am their queen now.'], ['l', 'The water heater is the warmest spot in the house. I am claiming it as our winter cottage.'],
+      ['v', 'Why are basements good at algebra? They are full of things below zero. And boxes. Mostly boxes.'], ['l', 'I sniffed every jar on the shelf. Peanut butter: ten out of ten. Pickles: we do not speak of the pickles.'],
+      ['v', 'What do you call a rat who fixes machines? A mechanic-squeak!']],
+    puzzles: [
+      { id: 'machine', name: 'The Rat-o-matic', at: [4.4, -4.1], pref: 'axpb',
+        story: p => [['l', 'The Rat-o-matic! You drop a number in the top, it goes through each box in order, and a new number pops out the bottom.'],
+          ['v', `Somebody dropped in ${X} and got ${p.type === 'vb' ? 'a mystery' : p.c < 0 ? 'a number below zero' : p.c} out. The sign shows what each box does. To find ${X}, run the machine BACKWARDS: undo the last box first.`]] },
+      { id: 'washer', name: 'The sock-eating washing machine', at: [-6.7, -3.6], pref: 'xdmb',
+        story: p => p.type === 'xdmb' && p.x > 0 && p.c > 0
+          ? [['v', `${X} socks went into the washing machine. They came out sorted into ${p.a} equal piles, and then the machine ate ${p.b} socks from our pile. It always eats socks.`], ['l', `Our pile has ${p.c} socks left. How many socks went into the wash?`]]
+          : [['v', 'The washing machine has stopped mid-spin, and the little screen just says an equation.'], ['l', 'Solve it and the door unlocks. Warm socks, here we come.']] },
+      { id: 'jars', name: 'The peanut butter shelves', at: [-8.0, 3.5], pref: 'apar',
+        story: p => p.type === 'apar' && p.x > 0
+          ? [['l', `The shelves have ${p.a} rows. Each row has ${X} jars of peanut butter and ${p.b} jar${p.b > 1 ? 's' : ''} of jam.`], ['v', `That is ${p.c} jars in all. How many jars of PEANUT BUTTER in each row? Asking for a friend. The friend is me.`]]
+          : [['l', 'The peanut butter jar has a recipe card taped to it, but the recipe is an equation.'], ['v', 'Solve it and the lid comes off. I will be right here. Sniffing.']] },
+    ] },
+  { name: 'The Garden', short: 'garden',
+    theme: { floor: ['grass', '#78b04e', '#5e9a3a'], wall: ['planks', '#c49a6a', '#b88e5e', '#8a6440'], trim: 0xe9dcc2, bg: 0xa9d6ee, out: 0x7fae5a },
+    intro: [['l', 'Out through the cat flap and into the SUNSHINE! Grass! Flowers! A snail who is not in a hurry!'], ['v', 'Giant sunflowers too. Louise, those are basically seed towers. This is the best room ever and it is not even a room.']],
+    start: [0.4, 5.6], door: -5.5,
+    crumbs: [[-5.2, -0.4], [4, 1], [9.5, 6.5], [-8, -4.5], [-3.5, 6.5], [9.8, -1.2]],
+    jokes: [['v', 'Why did the sunflower get a gold star? It always faced the sun and showed its seeds of knowledge.'], ['l', 'The snail and I are racing. I am winning. I have been winning for ten minutes.'],
+      ['v', 'What do you call a garden gnome who solves equations? A gnome-ber cruncher!'], ['l', 'Why is the seesaw so fair? Whatever you put on one side, you have to put on the other.'],
+      ['v', 'I asked the carrot how it was doing. It did not answer. It just kept growing. Rude, but impressive.']],
+    puzzles: [
+      { id: 'seesaw', name: 'The balance seesaw', at: [-2.6, -1.9], pref: 'axpb',
+        story: p => [['v', `The seesaw is perfectly level, so both sides weigh exactly the same. That is what the = sign means! Each sack holds ${X} seeds, and the weights hold the numbers.`],
+          ['l', p.type === 'vb' ? `There are sacks of ${X} on BOTH sides! Take the same sacks off each side and it stays level.`
+            : ['m1', 'axmb', 'xdmb', 'apm'].includes(p.type) || p.c < 0 ? 'The red balloons lift their side up: they are the numbers being taken away. Whatever we do to one side, we do to the other, or it tips over.'
+            : 'Whatever we take off one side, we take off the other, or it tips over.']] },
+      { id: 'carrots', name: 'The carrot patch', at: [-4.7, 3.1], pref: 'axmb',
+        story: p => p.type === 'axmb' && p.x > 0 && p.c > 0
+          ? [['l', `The carrot patch has ${p.a} rows with ${X} carrots in each row. Then a bunny hopped through and nibbled ${p.b} carrots.`], ['v', `Now there are ${p.c} whole carrots left. How many carrots were in each row?`]]
+          : [['l', 'Somebody wrote an equation on the carrot patch sign.'], ['v', 'Solve it and we can pull up a carrot. A tiny one. For research.']] },
+      { id: 'sunflower', name: 'The fallen sunflower', at: [8.4, -2.2], pref: 'xdpb',
+        story: p => p.type === 'xdpb' && p.x > 0
+          ? [['v', `A whole sunflower head with ${X} seeds! The birds shared them into ${p.a} equal piles, then dropped ${p.b} extra seeds on our pile.`], ['l', `Our pile has ${p.c} seeds. How many seeds were on the whole sunflower? (Rat heaven. We are in rat heaven.)`]]
+          : [['v', 'The fallen sunflower has seeds arranged in a pattern, and it spells out an equation.'], ['l', 'Solve it and we can have a seed each. Fine. Two seeds each.']] },
+    ] },
   { name: 'The Attic', short: 'attic',
     theme: { floor: ['#8b6b4a', '#846445', '#5a432c'], wall: ['planks', '#7a5a3c', '#735538', '#4f3a26'], trim: 0x4a3424, bg: 0x46374a, out: 0x3a2e3e },
-    intro: [['v', 'The attic! Dusty, creaky, and full of treasure.'], ['l', 'It is chilly up here. Watch out for numbers below zero.']],
+    intro: [['v', 'Up the ivy and in through the attic window! Dusty, creaky, and full of treasure.'], ['l', 'It is chilly up here. Watch out for numbers below zero.']],
     start: [0, 5.5], door: -1.5,
     crumbs: [[-9, 5], [9.5, 6], [2, -2], [-3, 2], [8.5, -1]],
     jokes: [['v', 'I found a box labelled “Holiday stuff”. I am not opening it. …I am opening it.'], ['l', 'Why are attic ghosts bad at algebra? They never show their working. Or themselves.']],
@@ -113,6 +157,12 @@ export const SOLVE_LINES = {
   vanity: [['l', 'Drip fixed! Well, drip counted. Counting is basically fixing.']],
   tub: [['v', 'SQUEAK! The duck squeaked back. I think we are friends now.'], ['l', 'Velma, it is a toy.'], ['v', 'A toy FRIEND.']],
   loo: [['l', 'Cardboard tube acquired. I will be living in it now. Please forward my mail.']],
+  machine: [['v', 'The Rat-o-matic is running BACKWARDS! Look at the sign: every box undone, last one first.'], ['l', 'Shoes before socks. Or in this basement, socks before… more socks.']],
+  washer: [['l', 'The door popped open. Warm socks everywhere. I am never leaving.']],
+  jars: [['v', 'Peanut butter acquired. My paws are sticky and my heart is full.']],
+  seesaw: [['l', 'Look, the sacks show the answer now, and the seesaw is still perfectly level.'], ['v', 'Balanced, like a good snack: one seed for you, one seed for me.']],
+  carrots: [['v', 'Carrot pulled! It is bigger than me. I will be eating it for a week.']],
+  sunflower: [['l', 'Sunflower seeds! The crunchiest, best-est snack in the whole world.'], ['v', 'Louise, you have seven in each cheek.'], ['l', 'Mmf. No I don’t.']],
   trunk: [['l', 'Old photos, a tiny teacup, and a single peanut. Treasure!']],
   thermo: [['v', 'Below zero! No wonder my tail is cold.']],
   music: [['l', 'It’s playing! Velma, it’s our song.'], ['v', 'We have a song?']],

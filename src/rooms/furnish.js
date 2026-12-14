@@ -7,7 +7,9 @@ import { makeCat } from '../rats/cat.js';
 import { say } from '../ui/speech.js';
 import { sfx } from '../audio/audio.js';
 import { buildCage } from './cage.js';
-import { kitchenDecor, livingRoomDecor, bathroomDecor, atticDecor } from './decor.js';
+import { kitchenDecor, livingRoomDecor, bathroomDecor, basementDecor, gardenDecor, atticDecor } from './decor.js';
+import { buildBasement } from './basement.js';
+import { buildGarden } from './garden.js';
 
 function kitchen(R) {
     box(9,3.4,2.2,3.5,0,-6.9,0x6d8fa3); box(9.4,0.3,2.4,3.5,3.4,-6.9,0xefe2c9,{collide:false});
@@ -169,6 +171,6 @@ function attic(R) {
     makeDoor(R.door);
 }
 
-const BUILDERS = [kitchen, livingRoom, bathroom, attic];
-const DECOR = [kitchenDecor, livingRoomDecor, bathroomDecor, atticDecor];
+const BUILDERS = [kitchen, livingRoom, bathroom, buildBasement, buildGarden, attic];
+const DECOR = [kitchenDecor, livingRoomDecor, bathroomDecor, basementDecor, gardenDecor, atticDecor];
 export function furnish(r, R) { BUILDERS[r](R); DECOR[r](); }
