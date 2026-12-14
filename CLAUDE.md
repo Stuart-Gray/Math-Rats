@@ -19,13 +19,14 @@ A 3D browser algebra game for Stuart's daughter (grade 7). Her pet rats Velma an
 - `src/rats/` Velma, Louise, Sir Whiskerton. `src/audio/` music and SFX.
 - `src/ui/` puzzle sheet, working layout, calculator, speech bubble queue, menus/report.
 - `src/game/cutscene.js` the intro (cage escape, `src/rooms/cage.js`) and ending (`src/rooms/stash.js`) cutscenes: keyframed rat tracks, camera shots, captions and sound cues, all derived from time t so skipping jumps to the end. Intro plays on every new run (not on Continue). `#debug` adds `__mr.seekCutscene(t)`.
+- `src/maths/facts.js` Cheese Dash facts; `src/ui/dash.js` the 45 s speed round (runs over the fade in `nextRoom`, also a title-screen practice); `src/ui/stickers.js` sticker catalogue (one per puzzle spot, built from ROOMS, plus specials), toast, streak strip; `src/progress/book.js` streak + stickers.
 - `src/progress/` localStorage, settings, stats, adaptive levels. `src/game/` shared state, loop, pathfinding, room flow.
 - Shared mutable state lives on the `game` and `world` objects in `src/game/state.js`; never reassign them.
 
 ## Technical constraints
 - The build must stay one self-contained HTML file. Three.js r128 from cdnjs only (global `THREE`, via `src/lib/three.js`). Web Audio synthesized sound, no audio files.
 - Must work on phone (tap floor or a puzzle ring to walk) and laptop (arrows/WASD, E to investigate, G for "show me the way").
-- Don't rename localStorage keys (`vl-house-of-x-v1`, `vl-house-of-x-settings`, `vl-house-of-x-stats`) or saved progress is lost. Saves without `rooms` are from the 3-room version; `loadRun` maps their attic (index 2) to index 3.
+- Don't rename localStorage keys (`vl-house-of-x-v1`, `vl-house-of-x-settings`, `vl-house-of-x-stats`, `vl-house-of-x-book`) or saved progress is lost. Saves without `rooms` are from the 3-room version; `loadRun` maps their attic (index 2) to index 3.
 - Adding a room: add it to `ROOMS` in `data.js`, a builder in `furnish.js` (same index), and update `ROOM_COUNT` in `storage.js`.
 
 ## Math rules (don't break these)
@@ -39,6 +40,8 @@ A 3D browser algebra game for Stuart's daughter (grade 7). Her pet rats Velma an
 ## Defaults (keep unless Stuart says otherwise)
 - Music and SFX on, volume adjustable. A different tune each run and room.
 - One-step and two-step on; three-step and both-sides off. Calculator available in step-by-step mode.
+- Cheese Dash between rooms on (always skippable). Stickers survive "Reset progress".
+- The title portrait `src/assets/title-rats.jpg` is a painted version of a family photo; never commit the original photo (public repo).
 - Adaptive difficulty on: per-type levels; two quick clean solves in a row → up; 2+ slips or hints → down.
 - Speech: the bottom bar is for gameplay messages only (`say('n', …)` or `{ game: true }`), one at a time. Velma and Louise's jokes and chatter show as see-through bubbles above the speaking rat, one at a time, queued; `minor` chatter is skipped when busy. Timing based on length, paused while menus/puzzles are open; × or tap to close.
 - Rats idle with blinks, ear flicks, whisker twitches and breathing (`idleLife` in `rat.js`).

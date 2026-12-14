@@ -17,7 +17,14 @@ Controls:
 - **Tap the floor** to walk anywhere (or drag to steer), or use the **arrow keys / WASD**.
 - **🐾 Show me the way** (or **G**) walks to the nearest puzzle, or to the mouse hole once it's open.
 - **E** (or the Investigate button) opens a puzzle you're standing next to.
-- **Tap the cheese counter** to open the joke book.
+- **Tap the cheese counter** to open the joke book and the sticker book.
+
+## Reasons to come back
+
+- **Cheese Dash:** a 45-second mental-math speed round each time the rats go through a mouse hole (skippable, and can be switched off in Settings), plus a practice button on the title screen. Adding, subtracting, times tables, dividing, negatives (Hard/Expert, when allowed) and missing-number facts like □ + 7 = 15. Right answers are accepted the moment they're typed; +1 cheese each, +2 for every 5 in a row. Misses come back on the results card with a mental-math trick. The Dash has its own adaptive level.
+- **Daily streak:** the title screen shows the last week as paw prints and how many days in a row she has played (a day counts once she solves a puzzle or finishes a Dash).
+- **Sticker book:** one sticker for every puzzle spot in the house (new rooms get stickers automatically), plus stickers for streaks, Dash scores, solving in your head, below-zero answers, clean sweeps, zoomies and the Snack Stash. Stickers are kept even if the grown-ups' report is reset.
+- **Title portrait:** a painted version of a photo of the real Velma and Louise (the original photo is not in the repo).
 
 ## The world
 
@@ -66,9 +73,9 @@ Equations are woven into objects in each room. Cheese crumbs reveal rat jokes an
 
 ## Grown-ups' progress report
 
-**Press and hold for 2 seconds** on the title screen ("For grown-ups"). For each puzzle type it shows level, number solved, first-try rate, average time, hints per puzzle, calculator use and the trickiest part (choosing the step vs. the arithmetic), plus recent puzzles and a reset option.
+**Press and hold for 2 seconds** on the title screen ("For grown-ups"). For each puzzle type it shows level, number solved, first-try rate, average time, hints per puzzle, calculator use and the trickiest part (choosing the step vs. the arithmetic), plus recent puzzles and a reset option. A Cheese Dash section shows rounds, best and average score, accuracy, level and the trickiest kind of fact, plus days played and the best streak.
 
-Progress is saved in the browser's localStorage under `vl-house-of-x-v1`, `vl-house-of-x-settings` and `vl-house-of-x-stats`, so it is per browser and per device.
+Progress is saved in the browser's localStorage under `vl-house-of-x-v1`, `vl-house-of-x-settings`, `vl-house-of-x-stats` and `vl-house-of-x-book` (streak and stickers), so it is per browser and per device.
 
 ## Developing
 
@@ -89,12 +96,13 @@ The build produces **one self-contained HTML file** (all JS and CSS inlined; Thr
 index.html              page markup (HUD, puzzle sheet, menus)
 src/main.js             boots the game
 src/styles.css          all styles
-src/maths/              puzzle generator, hints, maths formatting (no DOM, tested by npm test)
+src/maths/              puzzle generator, Cheese Dash facts, hints, maths formatting (no DOM, tested by npm test)
 src/rooms/              room story data, 3D stage and furniture for each room, the cage and the stash
 src/rats/               Velma, Louise and Sir Whiskerton
 src/audio/              synthesized music (with tune variety) and sound effects
-src/ui/                 puzzle sheet, working, calculator, speech bubbles, menus and reports
-src/progress/           saving, settings, stats and adaptive difficulty
+src/ui/                 puzzle sheet, working, calculator, speech bubbles, Cheese Dash, sticker book, menus and reports
+src/assets/             the painted title portrait
+src/progress/           saving, settings, stats, adaptive difficulty, streak and stickers (book.js)
 src/game/               shared state, game loop, tap-to-walk pathfinding, room flow, cutscenes
 scripts/                puzzle checker and build helper
 .github/workflows/      GitHub Pages deploy and pull-request checks
@@ -112,7 +120,6 @@ Alternatives if the repo should stay private: Netlify or Cloudflare Pages (both 
 
 - Playtest with our player and let her results guide changes.
 - New rooms: basement, garden.
-- Timed mental-math mini-game.
 - More jokes and story moments.
 - Real 3D rat models.
 - Cross-device progress.

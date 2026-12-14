@@ -15,6 +15,7 @@ export const DEFAULTS = {
   adaptive: true, level: 2,
   calc: true,          // on-screen calculator in step-by-step mode
   negatives: true,     // include negative integers at Hard and Expert (Easy/Medium never use them)
+  dash: true,          // Cheese Dash speed round between rooms
   talk: 1,             // how long speech bubbles stay: 1 normal, 1.7 longer, 0 = until closed
   lastSong: -1,        // so the next run picks a different tune
 };
@@ -32,6 +33,7 @@ export function normStats() {
     if (!stats.skill[k]) stats.skill[k] = 1;
     if (stats.streak[k] == null) stats.streak[k] = 0;
   });
+  stats.dash = Object.assign({ rounds: 0, right: 0, wrong: 0, best: 0, lvl: 2, kinds: {}, history: [] }, stats.dash || {});
 }
 normStats();
 export const saveStats = () => saveJSON(STAT_KEY, stats);

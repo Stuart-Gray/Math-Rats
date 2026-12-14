@@ -7,6 +7,7 @@
    Run with `npm test`. */
 import { CATS, LEVEL_NAMES, makeProblem, hasNegative } from '../src/maths/generator.js';
 import { plainEq } from '../src/maths/format.js';
+import { makeFact } from '../src/maths/facts.js';
 
 const N = 3000;
 let failures = 0, total = 0;
@@ -44,6 +45,20 @@ for (const type of types) for (let lvl = 1; lvl <= 4; lvl++) for (const force of
   if (!force) rows.push((allowNeg ? '' : '[neg off] ') + `${type.padEnd(5)} ${LEVEL_NAMES[lvl].padEnd(7)} negatives ${String(Math.round(100 * negSeen / N)).padStart(3)}%  biggest number ${maxAbs}`);
 }
 console.log(rows.join('\n'));
+// Cheese Dash facts: whole-number answers that really solve the fact; negatives only at Hard/Expert with the setting on
+const js = s => plainEq(s).replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
+let facts = 0;
+for (let lvl = 1; lvl <= 4; lvl++) for (const allowNeg of [true, false]) for (let i = 0; i < 4000; i++) {
+  const f = makeFact(lvl, allowNeg); facts++;
+  const expr = js(f.q);
+  const ok = expr.includes('=')
+    ? (() => { const [l, r] = expr.split('='); return Math.abs(Function(`return (${l.replace('?', `(${f.ans})`)})`)() - Number(r)) < 1e-9; })()
+    : Math.abs(Function(`return (${expr})`)() - f.ans) < 1e-9;
+  if (!Number.isInteger(f.ans) || !ok) fail(`fact L${lvl} wrong: ${plainEq(f.q)} → ${f.ans}`);
+  const usesNeg = f.ans < 0 || /-\d/.test(expr);
+  if ((lvl < 3 || !allowNeg) && usesNeg) fail(`fact L${lvl} neg=${allowNeg} used a negative: ${plainEq(f.q)}`);
+}
+console.log(`Checked ${facts} Cheese Dash facts.`);
 console.log(`\nChecked ${total} puzzles across ${types.length} types × 4 levels (normal, forced-negative, negatives on and off).`);
 if (failures) { console.error(`${failures} failures`); process.exit(1); }
 console.log('All answers and steps are whole numbers; Easy/Medium never negative; negatives-off never negative; forced puzzles always below zero.');
