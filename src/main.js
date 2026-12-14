@@ -11,6 +11,7 @@ import { setupInput, startLoop, walkTo } from './game/loop.js';
 import { loadLevel, begin, nextRoom } from './game/flow.js';
 import { skip as skipCutscene, cutsceneOn, seek as seekCutscene } from './game/cutscene.js';
 import { velma, louise } from './rats/index.js';
+import { camera } from './rooms/world.js';
 import { setupDash, openDash } from './ui/dash.js';
 import { renderStreak } from './ui/stickers.js';
 import titleArt from './assets/title-rats.jpg';
@@ -35,7 +36,7 @@ $('startBtn').addEventListener('click', () => begin(0, 0, 0, []));
 $('againBtn').addEventListener('click', () => { $('victory').hidden = true; begin(0, 0, 0, []); });
 
 // test hook for automated playtests: open the game with #debug
-if (location.hash === '#debug') window.__mr = { openDash, cur: debugCur, game, world, begin, walkTo, nextRoom, skipCutscene, cutsceneOn, seekCutscene, velma, louise, openPuzzle, closePuzzle };
+if (location.hash === '#debug') window.__mr = { openDash, cur: debugCur, game, world, begin, walkTo, nextRoom, skipCutscene, cutsceneOn, seekCutscene, velma, louise, openPuzzle, closePuzzle, camera };
 
 // title backdrop: kitchen preview
 loadLevel(0, true); game.paused = true;

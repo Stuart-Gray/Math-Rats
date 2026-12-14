@@ -247,6 +247,7 @@ function tick() {
 
   // camera
   gameCam(vp, camPos, look);
+  if (game.debugCam) { camPos.copy(game.debugCam.pos); look.copy(game.debugCam.look); camInit = false; } // #debug close-ups
   if (!camInit) { camera.position.copy(camPos); camInit = true; } else camera.position.lerp(camPos, Math.min(1, dt * 3));
   camera.lookAt(look);
   renderer.render(scene, camera);
